@@ -1,7 +1,8 @@
 /**
  * Runs tasks that share a key one after another (tasks with different keys
- * still run concurrently). Used so two concurrent hold requests for the same
- * hotel can never pick the same free room.
+ * still run concurrently). Examples: two hold requests for the same hotel
+ * never pick the same room; two retries with the same idempotency key never
+ * run the same command twice.
  *
  * It protects a single process; with several instances the same guarantee
  * must come from the database (a unique constraint or a transaction).

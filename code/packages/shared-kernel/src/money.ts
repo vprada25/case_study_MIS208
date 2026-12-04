@@ -32,11 +32,34 @@ export class Money {
     return Money.of(this.amount * factor, this.currency);
   }
 
+  plus(other: Money): Money {
+    this.assertSameCurrency(other);
+    return Money.of(this.amount + other.amount, this.currency);
+  }
+
+  /** Throws if the result would be negative. */
+  minus(other: Money): Money {
+    this.assertSameCurrency(other);
+    return Money.of(this.amount - other.amount, this.currency);
+  }
+
+  isZero(): boolean {
+    return this.amount === 0;
+  }
+
   equals(other: Money): boolean {
     return this.amount === other.amount && this.currency === other.currency;
   }
 
   toJSON(): MoneyDto {
     return { amount: this.amount, currency: this.currency };
+  }
+
+  private assertSameCurrency(other: Money): void {
+    if (other.currency !== this.currency) {
+      throw new InvalidMoneyError(
+        `cannot combine ${this.currency} with ${other.currency}`,
+      );
+    }
   }
 }

@@ -1,6 +1,10 @@
 export type { DomainEvent } from './domain-event.js';
 export { DomainError } from './domain-error.js';
 export type { EventBus, EventHandler } from './event-bus.port.js';
+export { IdempotentExecutor, InMemoryIdempotencyStore } from './idempotency.js';
+export type { IdempotencyStore } from './idempotency.js';
+export { InMemoryEventBus } from './in-memory-event-bus.js';
+export { KeyedLock } from './keyed-lock.js';
 export { InvalidMoneyError, Money } from './money.js';
 export type { MoneyDto } from './money.js';
 export { failure, success } from './result.js';

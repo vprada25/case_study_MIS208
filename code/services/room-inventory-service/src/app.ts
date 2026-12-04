@@ -1,7 +1,7 @@
+import { KeyedLock } from '@hotel-booking/shared-kernel';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { CheckAvailabilityUseCase } from './application/check-availability.use-case.js';
 import { CreateRoomHoldUseCase } from './application/create-room-hold.use-case.js';
-import { KeyedLock } from './application/keyed-lock.js';
 import type { Clock, IdGenerator } from './application/ports.js';
 import {
   ConfirmRoomHoldUseCase,

@@ -1,4 +1,9 @@
-import { failure, success, type Result } from '@hotel-booking/shared-kernel';
+import {
+  failure,
+  success,
+  type KeyedLock,
+  type Result,
+} from '@hotel-booking/shared-kernel';
 import { DateRange } from '../domain/date-range.js';
 import {
   GuestsExceedCapacityError,
@@ -9,7 +14,6 @@ import {
 } from '../domain/inventory-errors.js';
 import { findFreeRooms } from '../domain/room-allocation.js';
 import { RoomHold } from '../domain/room-hold.js';
-import type { KeyedLock } from './keyed-lock.js';
 import type {
   Clock,
   IdGenerator,

@@ -16,6 +16,24 @@ describe('Money', () => {
     expect(Money.of(10.1, 'USD').times(3).amount).toBe(30.3);
   });
 
+  it('adds and subtracts amounts of the same currency', () => {
+    const paid = Money.of(780_000, 'COP');
+    const refunded = Money.of(200_000, 'COP');
+
+    expect(paid.minus(refunded).amount).toBe(580_000);
+    expect(refunded.plus(refunded).amount).toBe(400_000);
+    expect(paid.minus(paid).isZero()).toBe(true);
+  });
+
+  it('refuses to mix currencies or go below zero', () => {
+    expect(() => Money.of(5, 'USD').plus(Money.of(5, 'EUR'))).toThrow(
+      InvalidMoneyError,
+    );
+    expect(() => Money.of(5, 'USD').minus(Money.of(6, 'USD'))).toThrow(
+      InvalidMoneyError,
+    );
+  });
+
   it('compares by value', () => {
     expect(Money.of(5, 'USD').equals(Money.of(5, 'USD'))).toBe(true);
     expect(Money.of(5, 'USD').equals(Money.of(5, 'EUR'))).toBe(false);

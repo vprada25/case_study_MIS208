@@ -1,7 +1,6 @@
-import { Money } from '@hotel-booking/shared-kernel';
+import { KeyedLock, Money } from '@hotel-booking/shared-kernel';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CreateRoomHoldUseCase } from '../../src/application/create-room-hold.use-case.js';
-import { KeyedLock } from '../../src/application/keyed-lock.js';
 import { InMemoryInventoryCatalog } from '../../src/infrastructure/persistence/in-memory-inventory-catalog.js';
 import { InMemoryRoomHoldRepository } from '../../src/infrastructure/persistence/in-memory-room-hold-repository.js';
 import type { InventorySeed } from '../../src/infrastructure/persistence/inventory-seed.js';
