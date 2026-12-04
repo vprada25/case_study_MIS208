@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan Caso MIS 208</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a project brief a master's student acts on, dense and ordered
+   IDEA a transit route map: the case is a line with 16 stations in 4 zones, ending at delivery
+   PICTURE the route, full width, each station clickable to mark it done
+   COLOUR pale pink ground, ink, teal for the line, claret for what is graded
+   TYPE Libre Franklin 800 + Libre Franklin
+   LAYOUT title and verdict across the top, route beneath; phone: route turns vertical */
+:root{color-scheme:light dark;--bg:light-dark(#ffe3dc,#1c1512);--ink:light-dark(#1a1817,#f3e9e4);--mut:light-dark(#5d524e,#b9aaa3);--teal:light-dark(#0d7680,#3fb3bd);--cla:light-dark(#990f3d,#ff6f9a);--card:light-dark(#fff4f0,#261c18);--rule:light-dark(#e7bfb4,#4a3730)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:800;font-size:clamp(32px,4.6vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance;max-width:22ch}
+h2{font-weight:800;font-size:26px;line-height:1.15;letter-spacing:-.01em;margin:0 0 12px;text-wrap:balance}
+h3{font-size:17px;margin:18px 0 6px}
+p{margin:0 0 12px;max-width:70ch}
+.lede{font-size:18px;max-width:75ch}
+.meta{color:var(--mut);font-size:14px}
+.top{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:32px;align-items:end}
+.score{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.score div{border-top:3px solid var(--cla);padding-top:6px}
+.score b{display:block;font-size:30px;font-weight:800;line-height:1;white-space:nowrap}
+.score span{font-size:13px;color:var(--mut)}
+.nav{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin-top:22px;border-top:1px solid var(--rule);padding-top:10px}
+.nav a{color:var(--ink)}
+/* route */
+.route{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin-top:26px;position:relative}
+.zone{padding:12px 12px 16px;position:relative}
+.zone:nth-child(odd){background:color-mix(in srgb,var(--teal) 9%,transparent)}
+.zone h4{margin:0 0 4px;font-size:14px;font-weight:800}
+.zone .sub{font-size:13px;color:var(--mut);margin-bottom:12px;min-height:2.6em}
+.line{position:absolute;left:0;right:0;top:86px;height:6px;background:var(--teal);z-index:0}
+.zone:last-child .line{background:var(--cla)}
+.stops{display:flex;flex-direction:column;gap:8px;position:relative;z-index:1;padding-top:24px}
+.stop{display:flex;gap:10px;align-items:flex-start;background:none;border:0;padding:4px 2px;color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer;min-height:44px;border-radius:6px}
+.stop:hover{background:color-mix(in srgb,var(--teal) 14%,transparent)}
+.stop:focus-visible{outline:2px solid var(--cla);outline-offset:2px}
+.dot{flex:none;width:30px;height:30px;border-radius:50%;border:3px solid var(--teal);background:var(--bg);display:grid;place-items:center;font-weight:800;font-size:13px}
+.zone:last-child .dot{border-color:var(--cla)}
+.stop.done .dot{background:var(--teal);color:var(--bg)}
+.zone:last-child .stop.done .dot{background:var(--cla)}
+.stop.done .lbl{text-decoration:line-through;color:var(--mut)}
+.prog{margin-top:14px;display:flex;gap:12px;align-items:center;font-size:14px}
+.bar{flex:1;height:8px;background:var(--rule);border-radius:4px;overflow:hidden;max-width:420px}
+.bar i{display:block;height:100%;width:0;background:var(--teal);transition:width .3s}
+button.reset{font:inherit;font-size:13px;background:none;border:1px solid var(--rule);color:var(--ink);border-radius:6px;padding:6px 10px;min-height:36px;cursor:pointer}
+/* sections */
+.alt{background:var(--card)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;border-bottom:2px solid var(--ink);padding:8px 10px 6px 0;vertical-align:bottom}
+td{border-bottom:1px solid var(--rule);padding:9px 10px 9px 0;vertical-align:top}
+td:first-child{font-weight:600;white-space:nowrap}
+.scroll{overflow-x:auto}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;overflow-wrap:anywhere}
+pre{background:color-mix(in srgb,var(--ink) 6%,transparent);padding:16px;border-radius:8px;overflow-x:auto;font-size:13.5px;line-height:1.45;margin:0}
+pre code{overflow-wrap:normal}
+.codehead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.tag{display:inline-block;font-size:12px;border:1px solid var(--rule);border-radius:4px;padding:0 6px;margin:2px 4px 2px 0;white-space:nowrap}
+.tag.m{border-color:var(--teal);color:var(--teal)}
+.warn{border-left:4px solid var(--cla);padding:8px 14px;background:color-mix(in srgb,var(--cla) 8%,transparent);margin:12px 0;max-width:80ch}
+ol.phases{list-style:none;padding:0;margin:0;display:grid;gap:14px}
+ol.phases li{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:14px;border-top:1px solid var(--rule);padding-top:10px}
+ol.phases b.k{font-size:22px;font-weight:800;color:var(--teal);line-height:1.1}
+.check label{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--rule);cursor:pointer;font-size:15px}
+.check input{width:20px;height:20px;margin-top:2px;flex:none;accent-color:var(--teal)}
+.refs p{padding-left:2em;text-indent:-2em;font-size:15px;max-width:none;margin-bottom:8px}
+@media(max-width:900px){.top{grid-template-columns:1fr}.cols{grid-template-columns:1fr}}
+@media(max-width:760px){.route{grid-template-columns:1fr}.line{top:0;bottom:0;left:26px;right:auto;width:6px;height:auto}.zone{padding-left:12px}.zone .sub{min-height:0}.stops{padding-top:4px}.zone h4,.zone .sub{padding-left:42px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut);font-weight:400}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <p class="meta">Maestría en Ingeniería de Software · Ingeniería de Software Orientada a Servicios (SOA) · Caso Práctico MIS 208</p>
+  <div class="top">
+    <div>
+      <h1>Sistema de reservas hoteleras en SOA: 16 actividades, cuatro servicios y un informe APA</h1>
+      <p class="lede">Resolvemos el caso con un monorepo TypeScript (Node.js + Next.js) en Clean Architecture, contratos OpenAPI, un API Gateway, orquestación de la reserva y notificaciones por eventos. El 80 % de la nota depende de cumplir cada instrucción y demostrar dominio de SOA, así que cada actividad deja evidencia en el informe.</p>
+    </div>
+    <div class="score" aria-label="Pesos de la rúbrica">
+      <div><b>40 %</b><span>seguir las instrucciones</span></div>
+      <div><b>40 %</b><span>dominio de contenidos</span></div>
+      <div><b>20 %</b><span>fuentes, extensión, APA y ortografía (5 % c/u)</span></div>
+    </div>
+  </div>
+  <nav class="nav scroll"><a href="#ruta">Ruta</a><a href="#arquitectura">Arquitectura</a><a href="#actividades">Actividad por actividad</a><a href="#codigo">Código</a><a href="#material">Material</a><a href="#fases">Fases</a><a href="#barrido">Barrido final</a></nav>
+</div></header>
+
+<section class="band alt" id="ruta"><div class="wrap">
+  <h2>La ruta del caso, de la teoría a la entrega</h2>
+  <p class="meta">Toca una estación para marcarla como hecha; el avance se guarda en este navegador.</p>
+  <div class="route" id="route"></div>
+  <div class="prog"><div class="bar"><i id="bar"></i></div><span id="progtxt">0 de 18</span><button class="reset" id="reset" type="button">Reiniciar</button></div>
+</div></section>
+
+<section class="band" id="arquitectura"><div class="wrap">
+  <h2>Decisiones de arquitectura que justificaremos en el informe</h2>
+  <div class="cols">
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>Decisión</th><th>Elección</th><th>Por qué (argumento del informe)</th></tr></thead>
+      <tbody id="decisions"></tbody>
+    </table></div>
+    <div>
+      <h3>Servicios del sistema</h3>
+      <div class="scroll"><table class="stack">
+        <thead><tr><th>Servicio</th><th>Responsabilidad</th><th>Eventos</th></tr></thead>
+        <tbody id="services"></tbody>
+      </table></div>
+      <div class="warn">Todo nombre de código va en inglés: carpetas, archivos, clases, funciones, endpoints y eventos. El informe va en español y explica cada decisión.</div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band alt" id="actividades"><div class="wrap">
+  <h2>Qué entregar en cada actividad</h2>
+  <p>Cada fila es un apartado del informe con el mismo número y título del enunciado. «Evidencia» es lo que el tutor debe poder ver; «Material» indica qué PDF de la asignatura usar como base (M1–M10, ver abajo), además de fuentes externas.</p>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Act.</th><th>Qué hay que hacer</th><th>Evidencia en el informe</th><th>Material</th></tr></thead>
+    <tbody id="acts"></tbody>
+  </table></div>
+</div></section>
+
+<section class="band" id="codigo"><div class="wrap">
+  <h2>El código: monorepo con Clean Architecture</h2>
+  <div class="cols">
+    <div>
+      <div class="codehead"><b>Estructura (casos/MIS208/code)</b><button class="reset" id="copytree" type="button">Copiar</button></div>
+<pre><code id="tree">hotel-booking-soa/
+  package.json              # npm workspaces
+  docker-compose.yml        # optional: rabbitmq + services
+  packages/
+    shared-kernel/          # Result, DomainEvent, EventBus port, Money
+  services/
+    room-inventory-service/
+      src/
+        domain/             # room.entity.ts, date-range.value-object.ts
+        application/        # check-availability.use-case.ts
+        infrastructure/     # http/, persistence/in-memory-room.repository.ts
+        main.ts             # composition root
+      test/unit  test/integration
+      openapi.yaml
+    booking-service/        # create-booking.use-case.ts, booking-saga.orchestrator.ts
+    payment-service/        # process-payment.use-case.ts, fake-payment.gateway.ts
+    notification-service/   # on-booking-confirmed.handler.ts, email.sender.ts
+  gateway/                  # api-gateway: routing, auth, rate limit, /v1
+  web/                      # Next.js booking UI
+  tests/performance/        # autocannon scripts
+  docs/figures/             # PNG diagrams for the report</code></pre>
+    </div>
+    <div>
+      <h3>Reglas del código</h3>
+      <ul>
+        <li>TypeScript <code>strict</code>, sin <code>any</code>; dependencias hacia dentro: infrastructure → application → domain.</li>
+        <li>Un caso de uso por clase con <code>execute()</code>; inyección por constructor contra interfaces (puertos).</li>
+        <li>Entidades con invariantes y value objects inmutables (<code>DateRange</code>, <code>Money</code>, <code>Email</code>).</li>
+        <li>Errores de dominio tipados (<code>RoomNotAvailableError</code>) mapeados a HTTP en el controlador.</li>
+        <li>Validación con zod, <code>Idempotency-Key</code> en pagos, versionado <code>/v1</code>, <code>/health</code> y logs estructurados.</li>
+        <li>Archivos en kebab-case con sufijo de rol: <code>create-booking.use-case.ts</code>, <code>booking.controller.ts</code>.</li>
+        <li>Scripts: <code>dev</code>, <code>build</code>, <code>test</code>, <code>test:integration</code>, <code>test:performance</code>, <code>lint</code>.</li>
+        <li>Todo corre en local sin servicios de pago: bus de eventos en memoria detrás de un puerto y adaptador RabbitMQ opcional.</li>
+      </ul>
+      <h3>Flujo de una reserva (orquestación)</h3>
+      <p><code>POST /v1/bookings</code> → Gateway → Booking Service crea la reserva <code>PENDING</code> → consulta disponibilidad (Room Inventory) y la bloquea → cobra (Payment) → si todo va bien, <code>CONFIRMED</code> y publica <code>BookingConfirmed</code>; si el pago falla, compensa liberando la habitación y publica <code>BookingCancelled</code>. Notification Service escucha ambos eventos y avisa al cliente.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band alt" id="material"><div class="wrap">
+  <h2>El material de la asignatura y cómo lo usamos</h2>
+  <p>Es la base principal, pero no la única: lo completamos con bibliografía clásica de SOA y documentación oficial de estándares. Antes de citar, se confirman autor, año y datos de cada documento.</p>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Id</th><th>Documento</th><th>Lo usamos en</th></tr></thead>
+    <tbody id="material-rows"></tbody>
+  </table></div>
+  <div class="warn">El PDF 7 está duplicado (los dos archivos son idénticos). M1, M4, M5 y M10 no indican autor o año claros: se citan como autor corporativo o con (s.f.), y la descripción de esa fila dice qué falta por confirmar.</div>
+  <h3>Fuentes externas sugeridas (verificables)</h3>
+  <div class="refs" id="extrefs"></div>
+</div></section>
+
+<section class="band" id="fases"><div class="wrap">
+  <h2>Orden de trabajo en seis fases</h2>
+  <ol class="phases" id="phases"></ol>
+</div></section>
+
+<section class="band alt" id="barrido"><div class="wrap">
+  <h2>Barrido final: nada se entrega con una casilla vacía</h2>
+  <div class="cols">
+    <div class="check" id="sweep1"></div>
+    <div class="check" id="sweep2"></div>
+  </div>
+  <p class="meta" style="margin-top:18px">Herramientas: skill <code>caso-practico-cesuma</code> (<code>build_docx.py</code> genera el Word con la Portada Oficial; <code>verificar_apa.py</code> cruza citas y referencias). Entrega antes de las 23:55 h (hora de Ciudad de México) del cierre del ciclo.</p>
+</div></section>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const zones=[
+ {n:'Parte 1',t:'Introducción a la SOA',ids:[1,2,3,4]},
+ {n:'Parte 2',t:'Fundamentos tecnológicos',ids:[5,6,7,8]},
+ {n:'Parte 3',t:'Diseño de servicios',ids:[9,10,11,12]},
+ {n:'Parte 4',t:'Implementación y gestión',ids:[13,14,15,16]},
+ {n:'Entrega',t:'Informe y barrido',ids:['W','B']}];
+const short={1:'Definición y conceptos',2:'Principios y características',3:'Historia y evolución',4:'Ventajas y desafíos',5:'SOAP o REST',6:'Contrato de servicio',7:'Plataforma de gestión',8:'Framework y servicio básico',9:'Identificar y modelar servicios',10:'Contratos de dos servicios',11:'Capa de negocio',12:'Composición de servicios',13:'Servicio basado en estándares',14:'Servicio orientado a eventos',15:'Pruebas y validación',16:'Ciclo de vida',W:'Informe Word APA',B:'Barrido final'};
+const acts=[
+ [1,'Informe que define SOA y sus conceptos (servicio, contrato, interfaz, implementación, consumidor, proveedor, registro, bus) con ejemplos reales de la industria.','Definición citada; tabla de conceptos; 3 ejemplos de industria (banca, pymes, consultoría) y su paralelo en la cadena hotelera.','M1 M5 M10 M6 M8'],
+ [2,'Describir principios (modularidad, interoperabilidad, reutilización, bajo acoplamiento, abstracción, autonomía, sin estado, descubrimiento, composición) y cómo guían el diseño del sistema.','Tabla principio → definición → decisión concreta en el sistema de reservas.','M5 M3 M4'],
+ [3,'Breve historia de SOA desde RPC, CORBA/DCOM y servicios web SOAP hasta REST, microservicios y nube, ligada a las tecnologías elegidas.','Línea de tiempo (figura) y párrafo que conecta cada etapa con Node.js, REST/OpenAPI, eventos y despliegue en contenedores.','M3 M4 M7 M9'],
+ [4,'Analizar ventajas y desafíos de adoptar SOA en la cadena hotelera y justificar que es adecuada.','Tabla ventajas/desafíos con mitigación; conclusión argumentada para el caso.','M10 M6 M2 M7'],
+ [5,'Elegir SOAP o REST para la comunicación y justificarlo con ejemplos.','Tabla comparativa SOAP vs REST; elección: REST+JSON (OpenAPI) con ejemplo de petición/respuesta real del sistema.','M8 M5'],
+ [6,'Diseñar el contrato de un módulo en Swagger/OpenAPI: operaciones, mensajes y tipos de datos.','openapi.yaml de Room Inventory (operaciones, esquemas, errores) + captura de Swagger UI.','M1 M8'],
+ [7,'Seleccionar ESB o API Gateway y explicar cómo facilita integración y gestión.','Elección: API Gateway (enrutado, autenticación, rate limit, versionado, observabilidad) + bus de eventos; comparación con ESB; diagrama.','M1 M6 M10'],
+ [8,'Elegir framework, implementar un servicio básico y documentar el proceso.','Fastify + TypeScript; paso a paso (init, capas, endpoint /v1/rooms/availability), fragmentos de código y salida real de ejecución.','M5'],
+ [9,'Identificar y modelar los servicios principales con UML.','Diagramas de componentes, despliegue y secuencia de reserva (PNG) + catálogo de servicios.','M4 M6'],
+ [10,'Contratos de servicio de dos servicios: interfaces, operaciones y mensajes.','OpenAPI de Booking y Payment (en el cuerpo lo esencial; completo en Apéndice).','M1 M4'],
+ [11,'Diseñar la capa de negocio: interacción entre servicios, reglas de negocio y orquestación.','Reglas de negocio (no solapar fechas, máximo de huéspedes, pago antes de confirmar, cancelación) como invariantes de dominio; diagrama de capas.','M7 M8 M3'],
+ [12,'Elegir orquestación o coreografía, explicarla e implementar un ejemplo básico.','Orquestación con saga en Booking Service (compensación si falla el pago); código del orquestador y diagrama de secuencia.','M4 M7'],
+ [13,'Implementar un servicio de los contratos con el estándar elegido, documentarlo y probarlo.','Booking Service conforme a su openapi.yaml; validación de contrato; resultados de pruebas.','M8'],
+ [14,'Servicio orientado a eventos que notifique al cliente el estado de su reserva; explicar herramientas.','Eventos BookingConfirmed/BookingCancelled, EventBus (en memoria y RabbitMQ), Notification Service con log/email simulado.','M1 M9'],
+ [15,'Pruebas unitarias, de integración y de rendimiento; resultados, problemas y soluciones.','Tablas con salidas reales de Vitest, Supertest y autocannon (latencia p50/p99, req/s) + problemas encontrados y cómo se resolvieron.','M3'],
+ [16,'Planificar el ciclo de vida de un servicio: versionado, publicación, monitoreo y retiro; alineación con el negocio.','Plan para Booking Service: SemVer, /v1→/v2, catálogo OpenAPI, /health y métricas, cabeceras Deprecation/Sunset, criterios de retiro; figura del ciclo.','M7 M1']];
+const decisions=[
+ ['Protocolo','REST + JSON','Ligero, nativo para web y móvil, cacheable, contrato con OpenAPI; SOAP aporta WS-* que este caso no necesita.'],
+ ['Contrato','OpenAPI 3 (Swagger)','Lo pide la actividad 6 si elegimos REST; genera documentación y validación.'],
+ ['Plataforma','API Gateway + bus de eventos','Punto único de entrada, seguridad y versionado; más simple que un ESB para un sistema nuevo.'],
+ ['Framework','Node.js + Fastify + TypeScript','Tipado estricto, rendimiento y plugin @fastify/swagger para el contrato.'],
+ ['Composición','Orquestación (saga)','La reserva necesita orden y compensación (pago fallido → liberar habitación).'],
+ ['Eventos','EventBus en memoria + adaptador RabbitMQ','Funciona en local y muestra el patrón publicar/suscribir del entorno real.'],
+ ['Frontend','Next.js','Reserva en tiempo real para el cliente, consumiendo solo el Gateway.'],
+ ['Pruebas','Vitest, Supertest, autocannon','Cubren unitarias, integración y rendimiento como exige la actividad 15.']];
+const services=[
+ ['room-inventory','Habitaciones, tarifas y disponibilidad; bloqueo temporal','RoomReserved, RoomReleased'],
+ ['booking','Ciclo de la reserva y orquestación de la saga','BookingConfirmed, BookingCancelled'],
+ ['payment','Cobro simulado e idempotente','PaymentCompleted, PaymentFailed'],
+ ['notification','Avisos al cliente por evento','—'],
+ ['gateway','Entrada única /v1, auth, rate limit','—']];
+const material=[
+ ['M1','Service Oriented Architecture (SOA). Material del curso «Extensión SOA», 2005, basado en Krafzig, Banke y Slama (2005). Autor no indicado.','Act. 1, 7, 10, 14, 16: elementos (frontends, servicio, contrato, interfaz, repositorio, bus)'],
+ ['M2','Petit, A. M. y Martínez, M. (2007). Innovación tecnológica: una opción para América Latina. Formación Gerencial, 6(2).','Act. 4: SOA como innovación tecnológica y ventaja competitiva'],
+ ['M3','Caicedo, S. M., Bustos R., L. S. y Rojas Díaz, J. (2008). Integración de procesos utilizando la arquitectura orientada a servicios. Scientia et Technica, 14(40), 177–182.','Act. 2, 3, 11, 15: evolución OO → componentes → servicios, granularidad, reutilización'],
+ ['M4','Integración de soluciones (diapositivas, Facultad de Estadística e Informática, s.f.).','Act. 1, 2, 3, 9, 10, 12: modelos de servicio, SOMA, SOSE, metodologías de diseño'],
+ ['M5','Arquitectura SOA (capítulo de trabajo académico basado en Erl, 2005; autor y año a confirmar).','Act. 1, 2, 5, 8: principios de orientación a servicios'],
+ ['M6','Mohor Tapia, C. A. (2006). Análisis y diseño de una arquitectura SOA para una institución financiera [Memoria de título, Pontificia Universidad Católica de Valparaíso].','Act. 1, 4, 7, 9: caso real de análisis, diseño y ESB'],
+ ['M7','López, G., Jeder, I., Echeverría, A. y Fierro, P. Modelos de proceso para la integración del negocio utilizando SOA (Universidad de Buenos Aires; año a confirmar).','Act. 3, 4, 11, 12, 16: ciclo de vida y fases de un proyecto SOA'],
+ ['M8','Peralta Ascue, M., Merma Aroni, J. L. y Fuentes Huamán, Y. (2017). Integración de procesos de negocio aplicando la arquitectura orientada a servicios (SOA). Interfases, (10).','Act. 1, 5, 6, 11, 13: XML, SOAP, WSDL, UDDI en pymes'],
+ ['M9','Hernández Quintero, N. L. y Flórez Fuentes, A. S. (2014). Computación en la nube. Revista Mundo FESC, (8), 46–51.','Act. 3, 14: nube, virtualización, despliegue de servicios'],
+ ['M10','Accenture, Centro de Alto Rendimiento (s.f.). Arquitectura Orientada a Servicios (SOA): cómo reformular la arquitectura corporativa para alcanzar el alto rendimiento.','Act. 1, 4, 7: beneficios, estrategias de adopción, lecciones aprendidas']];
+const ext=[
+ 'Erl, T. (2005). <i>Service-oriented architecture: Concepts, technology, and design</i>. Prentice Hall.',
+ 'Erl, T. (2008). <i>SOA: Principles of service design</i>. Prentice Hall.',
+ 'Fielding, R. T. (2000). <i>Architectural styles and the design of network-based software architectures</i> [Tesis doctoral, University of California, Irvine].',
+ 'Hohpe, G. y Woolf, B. (2003). <i>Enterprise integration patterns</i>. Addison-Wesley.',
+ 'Krafzig, D., Banke, K. y Slama, D. (2005). <i>Enterprise SOA: Service-oriented architecture best practices</i>. Prentice Hall.',
+ 'Martin, R. C. (2017). <i>Clean architecture: A craftsman’s guide to software structure and design</i>. Prentice Hall.',
+ 'Newman, S. (2021). <i>Building microservices</i> (2.ª ed.). O’Reilly Media.',
+ 'OpenAPI Initiative. (2021). <i>OpenAPI Specification</i> (Versión 3.1.0). https://spec.openapis.org/oas/v3.1.0',
+ 'Papazoglou, M. P. y van den Heuvel, W.-J. (2007). Service oriented architectures: Approaches, technologies and research issues. <i>The VLDB Journal, 16</i>(3), 389–415.',
+ 'Richardson, C. (2018). <i>Microservices patterns</i>. Manning.'];
+const phases=[
+ ['F0','Preparación','Desglosar el enunciado en la tabla de trazabilidad, confirmar los datos de portada (alumno, tutor, fecha) y crear el monorepo con lint, tests y CI local.'],
+ ['F1','Marco teórico (Act. 1–4)','Leer M1–M10, extraer definiciones y ejemplos, redactar con paráfrasis y citas. Construir la lista de referencias desde el principio.'],
+ ['F2','Decisiones y contratos (Act. 5–7, 9–10)','Comparativa SOAP/REST, elección de gateway, catálogo de servicios, diagramas UML y los tres openapi.yaml.'],
+ ['F3','Implementación (Act. 8, 11–14)','Servicio básico, dominio y casos de uso, saga orquestada, bus de eventos y notificaciones; Next.js mínimo para reservar.'],
+ ['F4','Pruebas y ciclo de vida (Act. 15–16)','Ejecutar pruebas unitarias, de integración y de rendimiento, registrar problemas y soluciones; plan de versionado, monitoreo y retiro.'],
+ ['F5','Informe y barrido','Redactar contenido.md, generar el Word con la skill, revisar el PDF y pasar el barrido completo.']];
+const sweep1=['Las 16 actividades están en el informe con su número y título exactos','Cada «justifica», «explica», «documenta» e «incluye ejemplos» tiene su respuesta','Entregables: código fuente, diagramas, contratos, implementación funcional en local','Documentados decisiones de diseño, desafíos y soluciones','Fragmentos de código del informe idénticos a los del repositorio','Resultados de pruebas reales, no inventados','npm run lint, test y build sin errores','Todos los nombres de código en inglés y Clean Architecture respetada'];
+const sweep2=['Portada oficial con datos completos y sin la nota de instrucciones','Índice actualizado en Word','Arial 11, doble espacio, justificado, sangría 1,27 cm, número de página arriba a la derecha','Tablas y figuras numeradas, con título en cursiva y mencionadas en el texto','verificar_apa.py sin citas huérfanas ni referencias sin citar','Referencias reales, verificadas, en orden alfabético y con sangría francesa','Redacción propia (sin copiar de la red) y ortografía revisada','Subido antes de las 23:55 h del día de cierre'];
+
+let store={};try{store=JSON.parse(localStorage.getItem('mis208')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('mis208',JSON.stringify(store))}catch(e){}};
+
+const route=document.getElementById('route');
+route.innerHTML=zones.map(z=>`<div class="zone"><div class="line"></div><h4>${esc(z.n)}</h4><div class="sub">${esc(z.t)}</div><div class="stops">${z.ids.map(id=>`<button type="button" class="stop" data-id="s${id}" aria-pressed="false"><span class="dot">${typeof id==='number'?id:(id==='W'?'W':'✓')}</span><span class="lbl">${esc(short[id])}</span></button>`).join('')}</div></div>`).join('');
+const paint=()=>{const all=[...route.querySelectorAll('.stop')];let d=0;for(const b of all){const on=!!store[b.dataset.id];b.classList.toggle('done',on);b.setAttribute('aria-pressed',on);if(on)d++}document.getElementById('bar').style.width=(d/all.length*100)+'%';document.getElementById('progtxt').textContent=d+' de '+all.length;for(const c of document.querySelectorAll('.check input'))c.checked=!!store[c.id]};
+route.addEventListener('click',e=>{const b=e.target.closest('.stop');if(!b)return;store[b.dataset.id]=!store[b.dataset.id];save();paint()});
+document.getElementById('reset').addEventListener('click',()=>{store={};save();paint()});
+
+document.getElementById('decisions').innerHTML=decisions.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('');
+document.getElementById('services').innerHTML=services.map(r=>`<tr><td><code>${esc(r[0])}</code></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('');
+document.getElementById('acts').innerHTML=acts.map(a=>`<tr><td>${a[0]}. ${esc(short[a[0]])}</td><td>${esc(a[1])}</td><td>${esc(a[2])}</td><td>${a[3].split(' ').map(m=>`<span class="tag m">${m}</span>`).join('')}</td></tr>`).join('');
+document.getElementById('material-rows').innerHTML=material.map(r=>`<tr><td>${r[0]}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('');
+document.getElementById('extrefs').innerHTML=ext.map(r=>`<p>${r}</p>`).join('');
+document.getElementById('phases').innerHTML=phases.map(p=>`<li><b class="k">${p[0]}</b><div><b>${esc(p[1])}</b><p>${esc(p[2])}</p></div></li>`).join('');
+const mk=(arr,pre)=>arr.map((t,i)=>`<label><input type="checkbox" id="${pre}${i}"><span>${esc(t)}</span></label>`).join('');
+document.getElementById('sweep1').innerHTML='<h3>Caso y código</h3>'+mk(sweep1,'a');
+document.getElementById('sweep2').innerHTML='<h3>Informe y formato</h3>'+mk(sweep2,'b');
+document.getElementById('barrido').addEventListener('change',e=>{if(e.target.type==='checkbox'){store[e.target.id]=e.target.checked;save()}});
+document.getElementById('copytree').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(document.getElementById('tree').textContent);e.target.textContent='Copiado'}catch(err){e.target.textContent='No se pudo copiar'}setTimeout(()=>e.target.textContent='Copiar',1500)});
+paint();
+}
+</script>
+</body>
+</html>
