@@ -1,0 +1,219 @@
+openapi: 3.1.0
+info:
+  title: Booking Service API
+  version: 1.0.0
+  description: >
+    Booking lifecycle for the hotel chain. Creating a booking runs an orchestrated saga:
+    hold a room (room-inventory-service), charge the customer (payment-service), confirm the
+    hold and publish BookingConfirmed. Failed steps are compensated.
+  contact:
+    name: Hotel Booking SOA
+servers:
+  - url: http://localhost:3002
+    description: Local development
+tags:
+  - name: Bookings
+  - name: Health
+paths:
+  /v1/bookings:
+    post:
+      tags: [Bookings]
+      operationId: createBooking
+      summary: Book a room, pay and confirm in one request
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateBookingRequest' }
+      responses:
+        '201':
+          description: Booking confirmed
+          headers:
+            Location:
+              schema: { type: string, example: /v1/bookings/BKG-20270115-0042 }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Booking' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '402':
+          description: Payment declined; the room hold was released and the booking is FAILED
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/BookingProblem' }
+              example:
+                type: https://hotel-booking.example/problems/payment-declined
+                title: Payment declined
+                status: 402
+                code: PAYMENT_DECLINED
+                bookingId: BKG-20270115-0043
+        '409':
+          description: No room available for the requested stay; the booking is FAILED
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/BookingProblem' }
+        '503':
+          description: A dependent service is unavailable; completed steps were compensated
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/BookingProblem' }
+  /v1/bookings/{bookingId}:
+    get:
+      tags: [Bookings]
+      operationId: getBooking
+      summary: Get a booking
+      parameters:
+        - $ref: '#/components/parameters/BookingId'
+      responses:
+        '200':
+          description: Booking found
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Booking' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v1/bookings/{bookingId}/cancel:
+    post:
+      tags: [Bookings]
+      operationId: cancelBooking
+      summary: Cancel a confirmed booking
+      description: >
+        Releases the room and publishes BookingCancelled. Cancellations made at least 48 hours
+        before check-in are fully refunded; later cancellations are not refunded.
+      parameters:
+        - $ref: '#/components/parameters/BookingId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string, maxLength: 200, example: Change of travel plans }
+      responses:
+        '200':
+          description: Booking cancelled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Booking' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: The booking is not CONFIRMED or check-in already started
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/BookingProblem' }
+  /health:
+    get:
+      tags: [Health]
+      operationId: getHealth
+      responses:
+        '200':
+          description: Service is up
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, service]
+                properties:
+                  status: { type: string, enum: [UP] }
+                  service: { type: string, example: booking-service }
+components:
+  parameters:
+    BookingId:
+      name: bookingId
+      in: path
+      required: true
+      schema: { type: string, example: BKG-20270115-0042 }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Client-generated UUID; retrying with the same key returns the original result
+      schema: { type: string, format: uuid }
+  responses:
+    ValidationError:
+      description: The request does not satisfy the contract or a business rule
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/BookingProblem' }
+          example:
+            type: https://hotel-booking.example/problems/validation-error
+            title: Invalid request
+            status: 400
+            code: GUESTS_EXCEED_CAPACITY
+            detail: A DOUBLE-STD room accepts at most 2 guests.
+    NotFound:
+      description: Booking not found
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/BookingProblem' }
+  schemas:
+    Money:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount: { type: number, minimum: 0, example: 780000 }
+        currency: { type: string, pattern: '^[A-Z]{3}$', example: COP }
+    Customer:
+      type: object
+      required: [fullName, email]
+      properties:
+        fullName: { type: string, minLength: 3, maxLength: 120, example: Ana Gómez }
+        email: { type: string, format: email, example: ana.gomez@example.com }
+    PaymentMethod:
+      type: object
+      required: [type, token]
+      properties:
+        type: { type: string, enum: [CARD] }
+        token:
+          type: string
+          description: Card token issued by the payment provider (never the card number)
+          example: tok_visa_approved
+    CreateBookingRequest:
+      type: object
+      required: [hotelId, roomTypeId, checkIn, checkOut, guests, customer, paymentMethod]
+      properties:
+        hotelId: { type: string, example: HTL-BOG-01 }
+        roomTypeId: { type: string, example: DOUBLE-STD }
+        checkIn: { type: string, format: date, example: '2027-01-15' }
+        checkOut: { type: string, format: date, example: '2027-01-18' }
+        guests: { type: integer, minimum: 1, maximum: 8, example: 2 }
+        customer: { $ref: '#/components/schemas/Customer' }
+        paymentMethod: { $ref: '#/components/schemas/PaymentMethod' }
+    BookingStatus:
+      type: string
+      enum: [PENDING, CONFIRMED, FAILED, CANCELLED]
+    Booking:
+      type: object
+      required:
+        [bookingId, status, hotelId, roomTypeId, checkIn, checkOut, nights, guests, customer, totalPrice, createdAt]
+      properties:
+        bookingId: { type: string, example: BKG-20270115-0042 }
+        status: { $ref: '#/components/schemas/BookingStatus' }
+        hotelId: { type: string, example: HTL-BOG-01 }
+        roomTypeId: { type: string, example: DOUBLE-STD }
+        roomNumber: { type: string, example: '305' }
+        checkIn: { type: string, format: date }
+        checkOut: { type: string, format: date }
+        nights: { type: integer, minimum: 1, maximum: 30, example: 3 }
+        guests: { type: integer, example: 2 }
+        customer: { $ref: '#/components/schemas/Customer' }
+        totalPrice: { $ref: '#/components/schemas/Money' }
+        paymentId: { type: string, example: PAY-91b2e0 }
+        cancellationReason: { type: string }
+        createdAt: { type: string, format: date-time }
+    BookingProblem:
+      type: object
+      description: Error body following RFC 9457 (Problem Details for HTTP APIs)
+      required: [type, title, status, code]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        code:
+          type: string
+          enum:
+            [INVALID_REQUEST, INVALID_DATE_RANGE, GUESTS_EXCEED_CAPACITY, ROOM_NOT_AVAILABLE, PAYMENT_DECLINED,
+             BOOKING_NOT_FOUND, BOOKING_NOT_CANCELLABLE, DEPENDENCY_UNAVAILABLE]
+        detail: { type: string }
+        bookingId: { type: string, description: Present when a booking was created and ended FAILED }

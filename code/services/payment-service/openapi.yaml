@@ -1,0 +1,176 @@
+openapi: 3.1.0
+info:
+  title: Payment Service API
+  version: 1.0.0
+  description: >
+    Charges and refunds for bookings. Hides the real payment provider behind a stable contract.
+    In development the provider is simulated: token tok_visa_approved is approved and
+    tok_card_declined is declined.
+  contact:
+    name: Hotel Booking SOA
+servers:
+  - url: http://localhost:3003
+    description: Local development
+tags:
+  - name: Payments
+  - name: Health
+paths:
+  /v1/payments:
+    post:
+      tags: [Payments]
+      operationId: createPayment
+      summary: Charge a booking
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreatePaymentRequest' }
+      responses:
+        '201':
+          description: Payment completed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Payment' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '402':
+          description: The provider declined the charge
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              example:
+                type: https://hotel-booking.example/problems/payment-declined
+                title: Payment declined
+                status: 402
+                code: PAYMENT_DECLINED
+                detail: The card was declined by the issuer.
+  /v1/payments/{paymentId}:
+    get:
+      tags: [Payments]
+      operationId: getPayment
+      parameters:
+        - $ref: '#/components/parameters/PaymentId'
+      responses:
+        '200':
+          description: Payment found
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Payment' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v1/payments/{paymentId}/refunds:
+    post:
+      tags: [Payments]
+      operationId: refundPayment
+      summary: Refund a completed payment (cancellation or saga compensation)
+      parameters:
+        - $ref: '#/components/parameters/PaymentId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount:
+                  $ref: '#/components/schemas/Money'
+                  description: Omit to refund the full amount
+      responses:
+        '201':
+          description: Refund completed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Refund' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: The payment is not COMPLETED or the amount exceeds what can be refunded
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+  /health:
+    get:
+      tags: [Health]
+      operationId: getHealth
+      responses:
+        '200':
+          description: Service is up
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, service]
+                properties:
+                  status: { type: string, enum: [UP] }
+                  service: { type: string, example: payment-service }
+components:
+  parameters:
+    PaymentId:
+      name: paymentId
+      in: path
+      required: true
+      schema: { type: string, example: PAY-91b2e0 }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Retrying with the same key never charges twice
+      schema: { type: string, format: uuid }
+  responses:
+    ValidationError:
+      description: The request does not satisfy the contract
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: Payment not found
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    Money:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount: { type: number, exclusiveMinimum: 0, example: 780000 }
+        currency: { type: string, pattern: '^[A-Z]{3}$', example: COP }
+    CreatePaymentRequest:
+      type: object
+      required: [bookingId, amount, paymentMethod]
+      properties:
+        bookingId: { type: string, example: BKG-20270115-0042 }
+        amount: { $ref: '#/components/schemas/Money' }
+        paymentMethod:
+          type: object
+          required: [type, token]
+          properties:
+            type: { type: string, enum: [CARD] }
+            token: { type: string, example: tok_visa_approved }
+    Payment:
+      type: object
+      required: [paymentId, bookingId, amount, status, createdAt]
+      properties:
+        paymentId: { type: string, example: PAY-91b2e0 }
+        bookingId: { type: string, example: BKG-20270115-0042 }
+        amount: { $ref: '#/components/schemas/Money' }
+        refundedAmount: { $ref: '#/components/schemas/Money' }
+        status: { type: string, enum: [COMPLETED, PARTIALLY_REFUNDED, REFUNDED] }
+        createdAt: { type: string, format: date-time }
+    Refund:
+      type: object
+      required: [refundId, paymentId, amount, createdAt]
+      properties:
+        refundId: { type: string, example: RFD-3c81aa }
+        paymentId: { type: string, example: PAY-91b2e0 }
+        amount: { $ref: '#/components/schemas/Money' }
+        createdAt: { type: string, format: date-time }
+    Problem:
+      type: object
+      description: Error body following RFC 9457 (Problem Details for HTTP APIs)
+      required: [type, title, status, code]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        code: { type: string, enum: [INVALID_REQUEST, PAYMENT_DECLINED, PAYMENT_NOT_FOUND, REFUND_NOT_ALLOWED] }
+        detail: { type: string }

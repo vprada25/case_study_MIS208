@@ -1,0 +1,221 @@
+openapi: 3.1.0
+info:
+  title: Room Inventory Service API
+  version: 1.0.0
+  description: >
+    Rooms, room types, nightly rates and real-time availability for every hotel of the chain.
+    Room holds are temporary locks used by the booking saga; they are internal operations and
+    are not routed by the API Gateway.
+  contact:
+    name: Hotel Booking SOA
+servers:
+  - url: http://localhost:3001
+    description: Local development
+tags:
+  - name: Availability
+    description: Public queries used by every sales channel
+  - name: Room holds
+    description: Internal operations used by booking-service (saga steps and compensations)
+  - name: Health
+paths:
+  /v1/rooms/availability:
+    get:
+      tags: [Availability]
+      operationId: checkAvailability
+      summary: List room types available for a stay
+      parameters:
+        - name: hotelId
+          in: query
+          required: true
+          schema: { $ref: '#/components/schemas/HotelId' }
+        - name: checkIn
+          in: query
+          required: true
+          schema: { type: string, format: date, example: '2027-01-15' }
+        - name: checkOut
+          in: query
+          required: true
+          schema: { type: string, format: date, example: '2027-01-18' }
+        - name: guests
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 8, default: 1 }
+      responses:
+        '200':
+          description: Available room types with the price for the whole stay
+          headers:
+            Cache-Control:
+              description: Short-lived cache, availability changes in real time
+              schema: { type: string, example: 'public, max-age=5' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AvailabilityResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v1/room-holds:
+    post:
+      tags: [Room holds]
+      operationId: createRoomHold
+      summary: Temporarily lock one room of a room type for a stay
+      description: The hold expires automatically if it is not confirmed in time.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateRoomHoldRequest' }
+      responses:
+        '201':
+          description: Room held
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RoomHold' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '409':
+          description: No room of that type is free for the requested dates
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              example:
+                type: https://hotel-booking.example/problems/room-not-available
+                title: Room not available
+                status: 409
+                code: ROOM_NOT_AVAILABLE
+                detail: No DOUBLE-STD room is free between 2027-01-15 and 2027-01-18.
+  /v1/room-holds/{holdId}/confirm:
+    post:
+      tags: [Room holds]
+      operationId: confirmRoomHold
+      summary: Turn a hold into a confirmed allocation
+      parameters:
+        - $ref: '#/components/parameters/HoldId'
+      responses:
+        '200':
+          description: Hold confirmed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RoomHold' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: The hold already expired or was released
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+  /v1/room-holds/{holdId}:
+    delete:
+      tags: [Room holds]
+      operationId: releaseRoomHold
+      summary: Release a hold or a confirmed allocation (compensation and cancellation)
+      description: Idempotent. Releasing an already released hold returns 204.
+      parameters:
+        - $ref: '#/components/parameters/HoldId'
+      responses:
+        '204':
+          description: Room released
+        '404': { $ref: '#/components/responses/NotFound' }
+  /health:
+    get:
+      tags: [Health]
+      operationId: getHealth
+      summary: Liveness probe
+      responses:
+        '200':
+          description: Service is up
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+components:
+  parameters:
+    HoldId:
+      name: holdId
+      in: path
+      required: true
+      schema: { type: string, example: 'HLD-7f3a9c' }
+  responses:
+    ValidationError:
+      description: The request does not satisfy the contract or a business rule
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example:
+            type: https://hotel-booking.example/problems/validation-error
+            title: Invalid request
+            status: 400
+            code: INVALID_DATE_RANGE
+            detail: checkOut must be after checkIn.
+    NotFound:
+      description: Resource not found
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    HotelId:
+      type: string
+      pattern: '^HTL-[A-Z]{3}-\d{2}$'
+      example: HTL-BOG-01
+    Money:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount: { type: number, minimum: 0, example: 780000 }
+        currency: { type: string, pattern: '^[A-Z]{3}$', example: COP }
+    AvailableRoomType:
+      type: object
+      required: [roomTypeId, name, capacity, availableRooms, nightlyRate, totalPrice]
+      properties:
+        roomTypeId: { type: string, example: DOUBLE-STD }
+        name: { type: string, example: Standard double room }
+        capacity: { type: integer, minimum: 1, example: 2 }
+        availableRooms: { type: integer, minimum: 1, example: 4 }
+        nightlyRate: { $ref: '#/components/schemas/Money' }
+        totalPrice: { $ref: '#/components/schemas/Money' }
+    AvailabilityResponse:
+      type: object
+      required: [hotelId, checkIn, checkOut, nights, roomTypes]
+      properties:
+        hotelId: { $ref: '#/components/schemas/HotelId' }
+        checkIn: { type: string, format: date }
+        checkOut: { type: string, format: date }
+        nights: { type: integer, minimum: 1, maximum: 30, example: 3 }
+        roomTypes:
+          type: array
+          items: { $ref: '#/components/schemas/AvailableRoomType' }
+    CreateRoomHoldRequest:
+      type: object
+      required: [hotelId, roomTypeId, checkIn, checkOut, bookingId]
+      properties:
+        hotelId: { $ref: '#/components/schemas/HotelId' }
+        roomTypeId: { type: string, example: DOUBLE-STD }
+        checkIn: { type: string, format: date, example: '2027-01-15' }
+        checkOut: { type: string, format: date, example: '2027-01-18' }
+        bookingId: { type: string, example: BKG-20270115-0042 }
+    RoomHold:
+      type: object
+      required: [holdId, bookingId, hotelId, roomNumber, checkIn, checkOut, status, expiresAt]
+      properties:
+        holdId: { type: string, example: HLD-7f3a9c }
+        bookingId: { type: string, example: BKG-20270115-0042 }
+        hotelId: { $ref: '#/components/schemas/HotelId' }
+        roomNumber: { type: string, example: '305' }
+        checkIn: { type: string, format: date }
+        checkOut: { type: string, format: date }
+        status: { type: string, enum: [HELD, CONFIRMED, RELEASED, EXPIRED] }
+        expiresAt:
+          type: string
+          format: date-time
+          description: Moment when a HELD hold expires (10 minutes after creation)
+    Health:
+      type: object
+      required: [status, service]
+      properties:
+        status: { type: string, enum: [UP] }
+        service: { type: string, example: room-inventory-service }
+    Problem:
+      type: object
+      description: Error body following RFC 9457 (Problem Details for HTTP APIs)
+      required: [type, title, status, code]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        code: { type: string, description: Stable machine-readable error code }
+        detail: { type: string }
