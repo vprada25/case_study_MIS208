@@ -49,7 +49,7 @@ paths:
                 code: PAYMENT_DECLINED
                 bookingId: BKG-20270115-0043
         '409':
-          description: No room available for the requested stay; the booking is FAILED
+          description: No room available for the requested stay (or the hold expired); the booking is FAILED
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/BookingProblem' }
@@ -99,6 +99,11 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409':
           description: The booking is not CONFIRMED or check-in already started
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/BookingProblem' }
+        '503':
+          description: Inventory or payments unavailable; the booking stays CONFIRMED and the request can be retried
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/BookingProblem' }
@@ -186,7 +191,7 @@ components:
     Booking:
       type: object
       required:
-        [bookingId, status, hotelId, roomTypeId, checkIn, checkOut, nights, guests, customer, totalPrice, createdAt]
+        [bookingId, status, hotelId, roomTypeId, checkIn, checkOut, nights, guests, customer, createdAt]
       properties:
         bookingId: { type: string, example: BKG-20270115-0042 }
         status: { $ref: '#/components/schemas/BookingStatus' }
@@ -198,8 +203,11 @@ components:
         nights: { type: integer, minimum: 1, maximum: 30, example: 3 }
         guests: { type: integer, example: 2 }
         customer: { $ref: '#/components/schemas/Customer' }
-        totalPrice: { $ref: '#/components/schemas/Money' }
+        totalPrice:
+          $ref: '#/components/schemas/Money'
+          description: Locked when the room is held; absent if the saga failed before
         paymentId: { type: string, example: PAY-91b2e0 }
+        failureReason: { type: string, description: Error code that made the saga fail, example: PAYMENT_DECLINED }
         cancellationReason: { type: string }
         createdAt: { type: string, format: date-time }
     BookingProblem:
@@ -213,7 +221,8 @@ components:
         code:
           type: string
           enum:
-            [INVALID_REQUEST, INVALID_DATE_RANGE, GUESTS_EXCEED_CAPACITY, ROOM_NOT_AVAILABLE, PAYMENT_DECLINED,
-             BOOKING_NOT_FOUND, BOOKING_NOT_CANCELLABLE, DEPENDENCY_UNAVAILABLE]
+            [INVALID_REQUEST, INVALID_DATE_RANGE, GUESTS_EXCEED_CAPACITY, HOTEL_NOT_FOUND, ROOM_TYPE_NOT_FOUND,
+             ROOM_NOT_AVAILABLE, HOLD_NOT_ACTIVE, PAYMENT_DECLINED, BOOKING_NOT_FOUND, BOOKING_NOT_CANCELLABLE,
+             DEPENDENCY_UNAVAILABLE]
         detail: { type: string }
         bookingId: { type: string, description: Present when a booking was created and ended FAILED }
