@@ -1,0 +1,35 @@
+{
+  "name": "hotel-booking-soa",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Hotel booking system built on a Service-Oriented Architecture (CESUMA case study 208).",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "services/*",
+    "gateway"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "npm run build -w @hotel-booking/shared-kernel && npm run build --workspaces --if-present",
+    "pretest": "npm run build -w @hotel-booking/shared-kernel",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.11",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "prettier": "^3.10.2",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}
