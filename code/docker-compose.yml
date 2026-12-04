@@ -1,0 +1,20 @@
+# Infrastructure for local development: the message broker of the event bus.
+# Start with `docker compose up -d`; management UI at http://localhost:15672
+# (user guest, password guest).
+services:
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: hotel-booking-rabbitmq
+    ports:
+      - '5672:5672'
+      - '15672:15672'
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ['CMD', 'rabbitmq-diagnostics', '-q', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  rabbitmq-data:

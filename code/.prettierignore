@@ -6,3 +6,6 @@ package-lock.json
 
 # OpenAPI contracts are hand-formatted (quoted verbatim in the documentation)
 **/openapi.yaml
+
+# AsyncAPI contracts are hand-formatted like the OpenAPI ones
+**/asyncapi.yaml

@@ -13,12 +13,14 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "npm run build -w @hotel-booking/shared-kernel && npm run build --workspaces --if-present",
-    "pretest": "npm run build -w @hotel-booking/shared-kernel",
+    "build:packages": "npm run build -w @hotel-booking/shared-kernel && npm run build -w @hotel-booking/rabbitmq-event-bus",
+    "build": "npm run build:packages && npm run build --workspaces --if-present",
+    "pretest": "npm run build:packages",
     "test": "npm run test --workspaces --if-present",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "pretypecheck": "npm run build:packages",
     "typecheck": "npm run typecheck --workspaces --if-present"
   },
   "devDependencies": {

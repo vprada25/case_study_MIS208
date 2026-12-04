@@ -1,0 +1,24 @@
+{
+  "name": "@hotel-booking/rabbitmq-event-bus",
+  "version": "0.1.0",
+  "private": true,
+  "description": "EventBus adapter for RabbitMQ (topic exchange, durable queues, dead letters).",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@hotel-booking/shared-kernel": "0.1.0",
+    "amqplib": "^2.4.3"
+  }
+}
