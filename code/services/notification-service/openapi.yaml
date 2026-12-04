@@ -1,0 +1,84 @@
+openapi: 3.1.0
+info:
+  title: Notification Service API
+  version: 1.0.0
+  description: >
+    Utility service that tells customers the status of their bookings. It has no commands: it reacts
+    to BookingConfirmed, BookingCancelled and BookingFailed (see booking-service/asyncapi.yaml) and
+    only exposes, internally, the notifications already sent.
+  contact:
+    name: Hotel Booking SOA
+servers:
+  - url: http://localhost:3004
+    description: Local development
+tags:
+  - name: Notifications
+  - name: Health
+paths:
+  /v1/notifications:
+    get:
+      tags: [Notifications]
+      operationId: listNotifications
+      summary: Notifications sent for a booking (internal, not routed by the gateway)
+      parameters:
+        - name: bookingId
+          in: query
+          required: true
+          schema: { type: string, example: BKG-20270115-3F9A2C }
+      responses:
+        '200':
+          description: Notifications in the order they were sent
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Notification' }
+        '400':
+          description: The request does not satisfy the contract
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+  /health:
+    get:
+      tags: [Health]
+      operationId: getHealth
+      responses:
+        '200':
+          description: Service is up
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, service]
+                properties:
+                  status: { type: string, enum: [UP] }
+                  service: { type: string, example: notification-service }
+components:
+  schemas:
+    Notification:
+      type: object
+      required: [notificationId, eventId, eventName, bookingId, channel, recipient, subject, body, sentAt]
+      properties:
+        notificationId: { type: string, example: NTF-4be1c9 }
+        eventId: { type: string, format: uuid, description: Event that caused the notification }
+        eventName: { type: string, enum: [BookingConfirmed, BookingCancelled, BookingFailed] }
+        bookingId: { type: string, example: BKG-20270115-3F9A2C }
+        channel: { type: string, enum: [EMAIL] }
+        recipient: { type: string, format: email }
+        subject: { type: string, example: Reserva BKG-20270115-3F9A2C confirmada }
+        body: { type: string }
+        sentAt: { type: string, format: date-time }
+    Problem:
+      type: object
+      description: Error body following RFC 9457 (Problem Details for HTTP APIs)
+      required: [type, title, status, code]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        code: { type: string, enum: [INVALID_REQUEST] }
+        detail: { type: string }
