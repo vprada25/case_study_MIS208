@@ -62,6 +62,9 @@ export class RecoverPendingBookingsUseCase {
     }
     booking.markFailed(SAGA_TIMEOUT);
     await this.bookings.save(booking);
+    await this.eventBus.publish(
+      booking.toFailedEvent(this.ids.eventId(), this.clock.now()),
+    );
     return true;
   }
 }

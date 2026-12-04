@@ -143,6 +143,9 @@ describe('cancellation and recovery', () => {
       const booking = await bookings.findById(BOOKING_ID);
       expect(booking?.status).toBe('FAILED');
       expect(booking?.failureReason).toBe('SAGA_TIMEOUT');
+      expect(eventBus.publishedEvents().at(-1)?.eventName).toBe(
+        'BookingFailed',
+      );
     });
 
     it('retries later while payments is still unavailable', async () => {

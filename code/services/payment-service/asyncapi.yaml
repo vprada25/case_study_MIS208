@@ -1,0 +1,70 @@
+asyncapi: 3.0.0
+info:
+  title: Payment Service Events
+  version: 1.0.0
+  description: >
+    Events published by payment-service through the topic exchange hotel-booking.events, with the
+    event name as routing key. No service consumes them yet; they are available for accounting or
+    reporting without changing payment-service.
+servers:
+  local:
+    host: localhost:5672
+    protocol: amqp
+    protocolVersion: 0.9.1
+defaultContentType: application/json
+channels:
+  paymentCompleted:
+    address: PaymentCompleted
+    messages:
+      paymentCompleted: { $ref: '#/components/messages/PaymentCompleted' }
+  paymentRefunded:
+    address: PaymentRefunded
+    messages:
+      paymentRefunded: { $ref: '#/components/messages/PaymentRefunded' }
+operations:
+  publishPaymentCompleted:
+    action: send
+    channel: { $ref: '#/channels/paymentCompleted' }
+  publishPaymentRefunded:
+    action: send
+    channel: { $ref: '#/channels/paymentRefunded' }
+components:
+  messages:
+    PaymentCompleted:
+      payload:
+        type: object
+        required: [eventId, eventName, occurredOn, payload]
+        properties:
+          eventId: { type: string, format: uuid }
+          eventName: { const: PaymentCompleted }
+          occurredOn: { type: string, format: date-time }
+          payload:
+            type: object
+            required: [paymentId, bookingId, amount]
+            properties:
+              paymentId: { type: string }
+              bookingId: { type: string }
+              amount: { $ref: '#/components/schemas/Money' }
+    PaymentRefunded:
+      payload:
+        type: object
+        required: [eventId, eventName, occurredOn, payload]
+        properties:
+          eventId: { type: string, format: uuid }
+          eventName: { const: PaymentRefunded }
+          occurredOn: { type: string, format: date-time }
+          payload:
+            type: object
+            required: [paymentId, bookingId, refundId, amount]
+            properties:
+              paymentId: { type: string }
+              bookingId: { type: string }
+              refundId: { type: string }
+              amount: { $ref: '#/components/schemas/Money' }
+  schemas:
+    Money:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount: { type: number, minimum: 0 }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }

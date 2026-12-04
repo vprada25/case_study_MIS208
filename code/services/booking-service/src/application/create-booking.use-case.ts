@@ -91,6 +91,9 @@ export class CreateBookingUseCase {
   ): Promise<Result<Booking, BookingError>> {
     booking.markFailed(error.code);
     await this.bookings.save(booking);
+    await this.eventBus.publish(
+      booking.toFailedEvent(this.ids.eventId(), this.clock.now()),
+    );
     return failure(error.withBooking(booking.id));
   }
 }

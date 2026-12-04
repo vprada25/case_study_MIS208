@@ -13,6 +13,7 @@ import {
 import type {
   BookingCancelledEvent,
   BookingConfirmedEvent,
+  BookingFailedEvent,
 } from './booking-events.js';
 import { Customer } from './customer.js';
 import { StayPeriod } from './stay-period.js';
@@ -250,6 +251,28 @@ export class Booking {
         customer: this.customer.toJSON(),
         totalPrice: this.hold.totalPrice.toJSON(),
         paymentId: this.chargedPaymentId ?? '',
+      },
+    };
+  }
+
+  toFailedEvent(eventId: string, now: Date): BookingFailedEvent {
+    if (this.currentStatus !== 'FAILED') {
+      throw new IllegalBookingTransitionError(
+        `Booking ${this.id} has not failed.`,
+      );
+    }
+    return {
+      eventId,
+      eventName: 'BookingFailed',
+      occurredOn: now,
+      payload: {
+        bookingId: this.id,
+        hotelId: this.hotelId,
+        roomTypeId: this.roomTypeId,
+        checkIn: formatDate(this.stay.checkIn),
+        checkOut: formatDate(this.stay.checkOut),
+        customer: this.customer.toJSON(),
+        reason: this.failure ?? 'UNKNOWN',
       },
     };
   }

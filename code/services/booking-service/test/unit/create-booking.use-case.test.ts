@@ -82,7 +82,12 @@ describe('CreateBookingUseCase (saga)', () => {
     expect(!result.ok && result.error.code).toBe('PAYMENT_DECLINED');
     expect(inventory.calls).toEqual([`hold:${BOOKING_ID}`, 'release:HLD-1']);
     expect(await statusOf()).toBe('FAILED');
-    expect(eventBus.publishedEvents()).toEqual([]);
+    expect(eventBus.publishedEvents()).toMatchObject([
+      {
+        eventName: 'BookingFailed',
+        payload: { bookingId: BOOKING_ID, reason: 'PAYMENT_DECLINED' },
+      },
+    ]);
   });
 
   it('refunds and releases when the hold cannot be confirmed', async () => {

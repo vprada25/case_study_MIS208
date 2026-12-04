@@ -24,5 +24,17 @@ export interface BookingCancelledPayload {
   readonly reason: string | null;
 }
 
+export interface BookingFailedPayload {
+  readonly bookingId: string;
+  readonly hotelId: string;
+  readonly roomTypeId: string;
+  readonly checkIn: string;
+  readonly checkOut: string;
+  readonly customer: { readonly fullName: string; readonly email: string };
+  /** Error code that stopped the saga, such as PAYMENT_DECLINED. */
+  readonly reason: string;
+}
+
 export type BookingConfirmedEvent = DomainEvent<BookingConfirmedPayload>;
 export type BookingCancelledEvent = DomainEvent<BookingCancelledPayload>;
+export type BookingFailedEvent = DomainEvent<BookingFailedPayload>;

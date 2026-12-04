@@ -1,0 +1,142 @@
+asyncapi: 3.0.0
+info:
+  title: Booking Service Events
+  version: 1.0.0
+  description: >
+    Events published by booking-service when a booking changes status. They travel through the
+    topic exchange hotel-booking.events with the event name as routing key. Delivery is at least
+    once: consumers must be idempotent (deduplicate by eventId).
+servers:
+  local:
+    host: localhost:5672
+    protocol: amqp
+    protocolVersion: 0.9.1
+    description: RabbitMQ started with docker compose
+defaultContentType: application/json
+channels:
+  bookingConfirmed:
+    address: BookingConfirmed
+    messages:
+      bookingConfirmed: { $ref: '#/components/messages/BookingConfirmed' }
+    bindings:
+      amqp:
+        is: routingKey
+        exchange: { name: hotel-booking.events, type: topic, durable: true, autoDelete: false }
+  bookingCancelled:
+    address: BookingCancelled
+    messages:
+      bookingCancelled: { $ref: '#/components/messages/BookingCancelled' }
+    bindings:
+      amqp:
+        is: routingKey
+        exchange: { name: hotel-booking.events, type: topic, durable: true, autoDelete: false }
+  bookingFailed:
+    address: BookingFailed
+    messages:
+      bookingFailed: { $ref: '#/components/messages/BookingFailed' }
+    bindings:
+      amqp:
+        is: routingKey
+        exchange: { name: hotel-booking.events, type: topic, durable: true, autoDelete: false }
+operations:
+  publishBookingConfirmed:
+    action: send
+    channel: { $ref: '#/channels/bookingConfirmed' }
+    summary: The saga finished; the room is assigned and the payment completed
+  publishBookingCancelled:
+    action: send
+    channel: { $ref: '#/channels/bookingCancelled' }
+    summary: The customer cancelled a confirmed booking
+  publishBookingFailed:
+    action: send
+    channel: { $ref: '#/channels/bookingFailed' }
+    summary: The saga could not complete; completed steps were compensated
+components:
+  messages:
+    BookingConfirmed:
+      name: BookingConfirmed
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - type: object
+            properties:
+              payload:
+                type: object
+                required:
+                  [bookingId, hotelId, roomTypeId, roomNumber, checkIn, checkOut, nights, guests, customer, totalPrice, paymentId]
+                properties:
+                  bookingId: { type: string, example: BKG-20270115-3F9A2C }
+                  hotelId: { type: string, example: HTL-BOG-01 }
+                  roomTypeId: { type: string, example: DOUBLE-STD }
+                  roomNumber: { type: string, example: '305' }
+                  checkIn: { type: string, format: date }
+                  checkOut: { type: string, format: date }
+                  nights: { type: integer, minimum: 1, maximum: 30 }
+                  guests: { type: integer }
+                  customer: { $ref: '#/components/schemas/Customer' }
+                  totalPrice: { $ref: '#/components/schemas/Money' }
+                  paymentId: { type: string, example: PAY-91b2e0 }
+    BookingCancelled:
+      name: BookingCancelled
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - type: object
+            properties:
+              payload:
+                type: object
+                required: [bookingId, hotelId, checkIn, customer, refunded, refundAmount, reason]
+                properties:
+                  bookingId: { type: string }
+                  hotelId: { type: string }
+                  checkIn: { type: string, format: date }
+                  customer: { $ref: '#/components/schemas/Customer' }
+                  refunded: { type: boolean, description: True when cancelled 48 hours or more before check-in }
+                  refundAmount:
+                    oneOf:
+                      - $ref: '#/components/schemas/Money'
+                      - type: 'null'
+                  reason: { type: [string, 'null'] }
+    BookingFailed:
+      name: BookingFailed
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - type: object
+            properties:
+              payload:
+                type: object
+                required: [bookingId, hotelId, roomTypeId, checkIn, checkOut, customer, reason]
+                properties:
+                  bookingId: { type: string }
+                  hotelId: { type: string }
+                  roomTypeId: { type: string }
+                  checkIn: { type: string, format: date }
+                  checkOut: { type: string, format: date }
+                  customer: { $ref: '#/components/schemas/Customer' }
+                  reason:
+                    type: string
+                    description: Error code that stopped the saga
+                    examples: [PAYMENT_DECLINED, ROOM_NOT_AVAILABLE, SAGA_TIMEOUT]
+  schemas:
+    EventEnvelope:
+      type: object
+      description: Common format of every event (also sent as AMQP messageId, type and timestamp)
+      required: [eventId, eventName, occurredOn, payload]
+      properties:
+        eventId: { type: string, format: uuid }
+        eventName: { type: string }
+        occurredOn: { type: string, format: date-time }
+        payload: { type: object }
+    Customer:
+      type: object
+      required: [fullName, email]
+      properties:
+        fullName: { type: string }
+        email: { type: string, format: email }
+    Money:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount: { type: number, minimum: 0 }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
