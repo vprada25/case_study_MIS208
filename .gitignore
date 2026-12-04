@@ -23,7 +23,6 @@ npm-debug.log*
 .vscode/*
 !.vscode/extensions.json
 
-# Report build artifacts (the final .docx/.pdf are generated, not versioned)
-docs/output/*
-!docs/output/.gitkeep
+# Academic report and plan: kept locally, delivered through the CESUMA campus
+docs/
 ~$*.docx

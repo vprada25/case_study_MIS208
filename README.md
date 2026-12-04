@@ -3,16 +3,14 @@
 Universidad CESUMA · Master's in Software Engineering · *Ingeniería de Software Orientada a Servicios (SOA)* · MIS 208.
 
 A hotel chain needs a booking system where customers book rooms in real time, pay, and receive
-automatic notifications. This repository holds the working implementation and the academic report.
+automatic notifications. This repository holds the working implementation; the academic report is
+delivered separately through the university campus.
 
 ## Layout
 
 | Folder | Content |
 |---|---|
 | [`code/`](code) | TypeScript monorepo (Node.js + Fastify services, API Gateway, Next.js web) following Clean Architecture |
-| [`docs/report/`](docs/report) | Academic report source (Spanish, APA 7): `contenido.md`, cover data, figures |
-| [`docs/plan/`](docs/plan) | Case plan and traceability (activity → deliverable → evidence) |
-| `docs/output/` | Generated `.docx`/`.pdf` (not versioned) |
 
 ## Architecture at a glance
 
