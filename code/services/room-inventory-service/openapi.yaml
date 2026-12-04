@@ -57,7 +57,7 @@ paths:
       tags: [Room holds]
       operationId: createRoomHold
       summary: Temporarily lock one room of a room type for a stay
-      description: The hold expires automatically if it is not confirmed in time.
+      description: Expires automatically if it is not confirmed in time.
       requestBody:
         required: true
         content:
@@ -181,16 +181,17 @@ components:
           items: { $ref: '#/components/schemas/AvailableRoomType' }
     CreateRoomHoldRequest:
       type: object
-      required: [hotelId, roomTypeId, checkIn, checkOut, bookingId]
+      required: [hotelId, roomTypeId, checkIn, checkOut, guests, bookingId]
       properties:
         hotelId: { $ref: '#/components/schemas/HotelId' }
         roomTypeId: { type: string, example: DOUBLE-STD }
         checkIn: { type: string, format: date, example: '2027-01-15' }
         checkOut: { type: string, format: date, example: '2027-01-18' }
+        guests: { type: integer, minimum: 1, maximum: 8, example: 2 }
         bookingId: { type: string, example: BKG-20270115-0042 }
     RoomHold:
       type: object
-      required: [holdId, bookingId, hotelId, roomNumber, checkIn, checkOut, status, expiresAt]
+      required: [holdId, bookingId, hotelId, roomNumber, checkIn, checkOut, totalPrice, status, expiresAt]
       properties:
         holdId: { type: string, example: HLD-7f3a9c }
         bookingId: { type: string, example: BKG-20270115-0042 }
@@ -198,6 +199,9 @@ components:
         roomNumber: { type: string, example: '305' }
         checkIn: { type: string, format: date }
         checkOut: { type: string, format: date }
+        totalPrice:
+          $ref: '#/components/schemas/Money'
+          description: Nightly rate times nights, locked while the room is held
         status: { type: string, enum: [HELD, CONFIRMED, RELEASED, EXPIRED] }
         expiresAt:
           type: string
