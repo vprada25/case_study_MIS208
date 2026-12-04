@@ -1,0 +1,19 @@
+{
+  "name": "@hotel-booking/booking-service",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Booking lifecycle and booking saga orchestration.",
+  "type": "module",
+  "main": "./dist/main.js",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/main.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@hotel-booking/shared-kernel": "0.1.0",
+    "fastify": "^5.12.8"
+  }
+}
