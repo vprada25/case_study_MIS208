@@ -18,21 +18,34 @@ npm run dev -w @hotel-booking/room-inventory-service
 ## Run the whole system
 
 ```bash
+npm install
 npm run build
-docker compose up -d            # RabbitMQ (optional: events wait in memory)
-export JWT_SECRET=dev-secret
-npm start -w @hotel-booking/room-inventory-service
-npm start -w @hotel-booking/booking-service
-npm start -w @hotel-booking/payment-service
-npm start -w @hotel-booking/notification-service
-npm start -w @hotel-booking/api-gateway
-
-# access token for the protected operations
-npm run token -w @hotel-booking/api-gateway -- web-app
+docker compose up -d     # RabbitMQ: needed for the e-mail notifications
+npm run start:all        # 4 services + API Gateway + web app
 ```
 
-Gateway endpoints: `/v1/*` (public API), `/health/services`, `/catalog`
-and `/metrics`. Load tests: see `tests/performance/README.md`.
+Open http://localhost:3005 and follow the flow: search, book with the test
+card `tok_visa_approved`, see the confirmation e-mail, cancel, and try
+again with `tok_card_declined`. `npm run start:all` uses development
+defaults (for example `JWT_SECRET`); any variable already set wins.
+
+| Process                    | URL                                                                |
+| -------------------------- | ------------------------------------------------------------------ |
+| Web app                    | http://localhost:3005                                              |
+| API Gateway                | http://localhost:3000 (`/health/services`, `/catalog`, `/metrics`) |
+| Swagger UI of each service | http://localhost:3001/docs … http://localhost:3004/docs            |
+| RabbitMQ management        | http://localhost:15672 (guest / guest)                             |
+
+Automated end-to-end test in a real browser, with the system running:
+
+```bash
+npx playwright install chromium   # once
+npm run test:e2e
+```
+
+Access token to call the gateway by hand:
+`JWT_SECRET=dev-secret-change-me npm run token -w @hotel-booking/api-gateway`.
+Load tests: see `tests/performance/README.md`.
 
 ## Structure
 
@@ -46,8 +59,9 @@ services/<name>-service/
   src/main.ts             process entry point
   test/unit  test/integration
 gateway/                  API Gateway
-web/                      booking UI (not part of this delivery)
+web/                      Next.js booking app (talks only to the gateway)
 tests/performance/        autocannon load tests
+tests/e2e/                Playwright end-to-end test of the whole flow
 ```
 
 Dependency rule: `infrastructure → application → domain`. The domain layer never imports a framework.

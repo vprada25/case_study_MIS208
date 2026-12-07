@@ -10,7 +10,12 @@ delivered separately through the university campus.
 
 | Folder | Content |
 |---|---|
-| [`code/`](code) | TypeScript monorepo (Node.js + Fastify services and API Gateway) following Clean Architecture |
+| [`code/`](code) | TypeScript monorepo (Node.js + Fastify services, API Gateway and Next.js web app) following Clean Architecture |
+
+## How to try it
+
+See [`code/README.md`](code/README.md#run-the-whole-system): `npm run build`,
+`docker compose up -d` and `npm run start:all`, then open http://localhost:3005.
 
 ## Architecture at a glance
 
@@ -21,6 +26,7 @@ delivered separately through the university campus.
 | `booking-service` | 3002 | Booking lifecycle, saga orchestration |
 | `payment-service` | 3003 | Idempotent (simulated) payments |
 | `notification-service` | 3004 | Customer notifications from booking events |
+| `web` | 3005 | Next.js booking app for customers; calls only the gateway |
 
 REST + JSON with OpenAPI 3 contracts, orchestration for booking composition, and an event bus
 (in-memory for development, broker adapter for production) for notifications.
