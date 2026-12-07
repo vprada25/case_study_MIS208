@@ -72,7 +72,11 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     );
   const bookings = new InMemoryBookingRepository();
 
-  const app = Fastify({ logger: options.logger ?? false });
+  const app = Fastify({
+    logger: options.logger ?? false,
+    // Log lines carry the correlation id assigned by the API Gateway.
+    requestIdHeader: 'x-correlation-id',
+  });
   const eventBus =
     options.eventBus ??
     new InMemoryEventBus((error) => app.log.error(error, 'event handler'));

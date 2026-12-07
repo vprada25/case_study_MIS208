@@ -44,7 +44,11 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
   );
   const holds = new InMemoryRoomHoldRepository();
 
-  const app = Fastify({ logger: options.logger ?? false });
+  const app = Fastify({
+    logger: options.logger ?? false,
+    // Log lines carry the correlation id assigned by the API Gateway.
+    requestIdHeader: 'x-correlation-id',
+  });
   registerProblemHandler(app);
   if (options.docs) {
     void app.register(registerDocsRoutes);

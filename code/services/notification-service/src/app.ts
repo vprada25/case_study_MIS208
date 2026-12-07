@@ -27,7 +27,11 @@ export interface AppOptions {
 
 /** Composition root: wires adapters, use cases, subscriptions and routes. */
 export function buildApp(options: AppOptions = {}): FastifyInstance {
-  const app = Fastify({ logger: options.logger ?? false });
+  const app = Fastify({
+    logger: options.logger ?? false,
+    // Log lines carry the correlation id assigned by the API Gateway.
+    requestIdHeader: 'x-correlation-id',
+  });
   const log = new InMemoryNotificationLog();
   const notifyCustomer = new NotifyCustomerUseCase(
     log,
