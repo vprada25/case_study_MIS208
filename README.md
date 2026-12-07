@@ -10,13 +10,13 @@ delivered separately through the university campus.
 
 | Folder | Content |
 |---|---|
-| [`code/`](code) | TypeScript monorepo (Node.js + Fastify services, API Gateway, Next.js web) following Clean Architecture |
+| [`code/`](code) | TypeScript monorepo (Node.js + Fastify services and API Gateway) following Clean Architecture |
 
 ## Architecture at a glance
 
 | Service | Port | Responsibility |
 |---|---|---|
-| `api-gateway` | 3000 | Single entry point `/v1`, routing, auth, rate limiting |
+| `api-gateway` | 3000 | Single entry point `/v1`: routing, JWT auth, rate limiting, correlation id, contract catalog, metrics and version retirement |
 | `room-inventory-service` | 3001 | Rooms, rates, real-time availability |
 | `booking-service` | 3002 | Booking lifecycle, saga orchestration |
 | `payment-service` | 3003 | Idempotent (simulated) payments |

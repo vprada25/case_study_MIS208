@@ -15,6 +15,25 @@ Run one service in watch mode:
 npm run dev -w @hotel-booking/room-inventory-service
 ```
 
+## Run the whole system
+
+```bash
+npm run build
+docker compose up -d            # RabbitMQ (optional: events wait in memory)
+export JWT_SECRET=dev-secret
+npm start -w @hotel-booking/room-inventory-service
+npm start -w @hotel-booking/booking-service
+npm start -w @hotel-booking/payment-service
+npm start -w @hotel-booking/notification-service
+npm start -w @hotel-booking/api-gateway
+
+# access token for the protected operations
+npm run token -w @hotel-booking/api-gateway -- web-app
+```
+
+Gateway endpoints: `/v1/*` (public API), `/health/services`, `/catalog`
+and `/metrics`. Load tests: see `tests/performance/README.md`.
+
 ## Structure
 
 ```
@@ -27,7 +46,7 @@ services/<name>-service/
   src/main.ts             process entry point
   test/unit  test/integration
 gateway/                  API Gateway
-web/                      Next.js UI
+web/                      booking UI (not part of this delivery)
 tests/performance/        autocannon load tests
 ```
 
