@@ -10,6 +10,7 @@ export default tseslint.config(
       '**/coverage/**',
       '**/.next/**',
       '**/next-env.d.ts',
+      'docs/**',
     ],
   },
   js.configs.recommended,
