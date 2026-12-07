@@ -10,7 +10,8 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "token": "tsx src/issue-dev-token.ts"
   },
   "dependencies": {
     "@hotel-booking/shared-kernel": "0.1.0",
