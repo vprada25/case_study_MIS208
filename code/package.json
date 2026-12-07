@@ -7,7 +7,8 @@
   "workspaces": [
     "packages/*",
     "services/*",
-    "gateway"
+    "gateway",
+    "web"
   ],
   "engines": {
     "node": ">=20"
@@ -22,15 +23,19 @@
     "format:check": "prettier --check .",
     "pretypecheck": "npm run build:packages",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test:performance": "tsx tests/performance/load-test.ts"
+    "test:performance": "tsx tests/performance/load-test.ts",
+    "start:all": "node scripts/start-all.mjs",
+    "test:e2e": "node tests/e2e/booking-flow.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/autocannon": "^7.12.7",
     "@types/node": "^26.6.11",
     "autocannon": "^9.0.0",
+    "concurrently": "^10.1.0",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.9",
+    "playwright": "^1.65.2",
     "prettier": "^3.10.2",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
