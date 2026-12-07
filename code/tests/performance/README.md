@@ -1,12 +1,14 @@
 # Performance tests
 
-autocannon load tests of the published API (Activity 15). Three scenarios:
+autocannon load tests of the published API (Activity 15). Four scenarios:
 
 1. Availability search sent straight to `room-inventory-service`.
 2. The same search through the API Gateway, to measure its overhead.
-3. Booking creation through the gateway: the whole saga (room hold,
-   payment, hold confirmation and event publication). Every request books
-   a different night, so no booking is rejected for lack of rooms.
+3. Booking creation through the gateway in one hotel: the whole saga (room
+   hold, payment, hold confirmation and event publication). Every request
+   books a different night, so no booking is rejected for lack of rooms.
+4. The same load spread over three hotels, to check whether the per-hotel
+   lock of the inventory service limits throughput.
 
 ## Run
 

@@ -28,7 +28,12 @@ const AVAILABILITY_PATH =
   '&checkOut=2027-03-12&guests=2';
 
 const ROOM_TYPES = ['SINGLE-STD', 'DOUBLE-STD', 'SUITE-FAM'] as const;
-const ROOMS_PER_TYPE = 6;
+/** Rooms of each type in the demo hotels (see inventory-seed.ts). */
+const HOTELS = [
+  { hotelId: 'HTL-BOG-01', roomsPerType: 6 },
+  { hotelId: 'HTL-MDE-01', roomsPerType: 4 },
+  { hotelId: 'HTL-CTG-01', roomsPerType: 3 },
+] as const;
 
 const isoDay = (offsetDays: number): string =>
   new Date(Date.UTC(2028, 0, 1) + offsetDays * 86_400_000)
@@ -36,16 +41,29 @@ const isoDay = (offsetDays: number): string =>
     .slice(0, 10);
 
 /**
- * The n-th booking gets a one-night stay that never overlaps a previous
- * one, so the test measures the whole saga and not rejected bookings.
+ * Each booking gets a one-night stay that never overlaps a previous one in
+ * its hotel, so the test measures the whole saga and not rejected
+ * bookings. `hotelCount` spreads the load over one or several hotels and
+ * `firstDay` keeps the stays of each scenario apart.
  */
-let bookingNumber = 0;
-function nextBookingBody(): string {
-  const n = bookingNumber++;
-  const roomTypeId = ROOM_TYPES[n % ROOM_TYPES.length] ?? 'SINGLE-STD';
-  const day = Math.floor(n / (ROOM_TYPES.length * ROOMS_PER_TYPE));
+function bookingBodies(hotelCount: number, firstDay: number): () => string {
+  const booked = HOTELS.map(() => 0);
+  let request = 0;
+  return () => {
+    const hotelIndex = request++ % hotelCount;
+    const hotel = HOTELS[hotelIndex] ?? HOTELS[0];
+    const n = booked[hotelIndex] ?? 0;
+    booked[hotelIndex] = n + 1;
+    const roomTypeId = ROOM_TYPES[n % ROOM_TYPES.length] ?? 'SINGLE-STD';
+    const day =
+      firstDay + Math.floor(n / (ROOM_TYPES.length * hotel.roomsPerType));
+    return bookingBody(hotel.hotelId, roomTypeId, day);
+  };
+}
+
+function bookingBody(hotelId: string, roomTypeId: string, day: number): string {
   return JSON.stringify({
-    hotelId: 'HTL-BOG-01',
+    hotelId,
     roomTypeId,
     checkIn: isoDay(day),
     checkOut: isoDay(day + 1),
@@ -60,17 +78,14 @@ interface Scenario {
   readonly options: autocannon.Options;
 }
 
-const scenarios: Scenario[] = [
-  {
-    name: 'Availability, direct to room-inventory-service',
-    options: { url: `${INVENTORY_URL}${AVAILABILITY_PATH}` },
-  },
-  {
-    name: 'Availability through the API Gateway',
-    options: { url: `${GATEWAY_URL}${AVAILABILITY_PATH}` },
-  },
-  {
-    name: 'Create booking (full saga) through the API Gateway',
+function bookingScenario(
+  name: string,
+  hotelCount: number,
+  firstDay: number,
+): Scenario {
+  const nextBody = bookingBodies(hotelCount, firstDay);
+  return {
+    name,
     options: {
       url: `${GATEWAY_URL}/v1/bookings`,
       requests: [
@@ -83,12 +98,29 @@ const scenarios: Scenario[] = [
               authorization: `Bearer ${token}`,
               'idempotency-key': randomUUID(),
             },
-            body: nextBookingBody(),
+            body: nextBody(),
           }),
         },
       ],
     },
+  };
+}
+
+const scenarios: Scenario[] = [
+  {
+    name: 'Availability, direct to room-inventory-service',
+    options: { url: `${INVENTORY_URL}${AVAILABILITY_PATH}` },
   },
+  {
+    name: 'Availability through the API Gateway',
+    options: { url: `${GATEWAY_URL}${AVAILABILITY_PATH}` },
+  },
+  bookingScenario('Create booking through the API Gateway, one hotel', 1, 0),
+  bookingScenario(
+    'Create booking through the API Gateway, three hotels',
+    3,
+    3_000,
+  ),
 ];
 
 const ms = (value: number): string => value.toFixed(1);
